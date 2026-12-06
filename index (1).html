@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="hi"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anant Das — नर्सरी बाज़ार</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ea;--card:#fff;--ink:#14231a;--mute:#5d6f62;--leaf:#1f5a32;--gold:#c98a00;--line:#d3ddcf;--wa:#1faa59}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a13;--card:#18271e;--ink:#eaf2ea;--mute:#9db3a2;--leaf:#4fb36f;--gold:#e8a317;--line:#2b3f31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Mukta','Noto Sans Devanagari','Segoe UI',sans-serif;line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.wrap{max-width:1000px;margin:0 auto;padding:18px}
+header h1{margin:18px 0 4px;font-size:clamp(30px,7vw,50px);font-weight:800;line-height:1.1;color:var(--leaf)}
+header p{margin:0;color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{padding:6px 14px;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--card)}
+nav a.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+input,select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0;width:100%}
+.q{margin:6px 0 10px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:99px;font:inherit;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pic{height:170px;background:#cfe0c8;display:grid;place-items:center;font-size:64px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.body{padding:14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.nur{font-size:13px;color:var(--leaf);font-weight:600}
+.name{margin:0;font-size:20px;font-weight:800;line-height:1.25}
+.price{font-size:20px;font-weight:800;color:var(--gold)}
+.row{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px}
+.row select{width:74px}
+.wa{flex:1;text-align:center;background:var(--wa);color:#fff;text-decoration:none;font-weight:800;padding:11px 8px;border-radius:8px}
+.empty{padding:30px 0;text-align:center;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.panel h2{margin:0 0 10px;font-size:22px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.btn{font:inherit;font-weight:800;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--leaf);color:#fff;margin:2px 4px 2px 0}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:#b3261e}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.sum{font-weight:800;color:var(--gold);margin:8px 0}
+.note{font-size:13px;color:var(--mute)}
+footer{margin:26px 0;color:var(--mute);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Anant Das<br>नर्सरी बाज़ार</h1><p>पौधा चुनिए, बटन दबाइए। मैसेज सीधे उसी नर्सरी के WhatsApp पर जाएगा।</p></header>
+  <nav id="nav"></nav>
+  <main id="app"></main>
+  <footer>© <span id="yr">2026</span> Anant Das · हर बिक्री पर Anant Das का रेफरल कमीशन लागू है</footer>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== सेटिंग्स: Firebase कंसोल से कॉपी करके भरें ===== */
+const CFG={"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."};
+const OWNER="Anant Das", OWNER_EMAIL="anantada789@gmail.com", COM=10;
+
+const app=document.getElementById("app"), navEl=document.getElementById("nav");
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function inp(t,p){const i=el("input");i.type=t;i.placeholder=p;return i}
+function btn(x,f,c){const b=el("button","btn"+(c?" "+c:""),x);b.type="button";b.onclick=f;return b}
+function ph(n){let d=String(n).replace(/\D/g,"");if(d.length===10)d="91"+d;return d}
+function tbl(h,rows){const w=el("div","scroll"),t=el("table"),r0=el("tr");h.forEach(x=>r0.appendChild(el("th",null,x)));t.appendChild(r0);
+  rows.forEach(r=>{const tr=el("tr");r.forEach(x=>{const td=el("td");if(typeof x==="object")td.appendChild(x);else td.textContent=x;tr.appendChild(td)});t.appendChild(tr)});
+  w.appendChild(t);if(!rows.length)w.appendChild(el("p","empty","अभी कुछ नहीं है।"));return w}
+document.getElementById("yr").textContent=new Date().getFullYear();
+
+if(CFG.apiKey.startsWith("PASTE")){setupHelp()}else start();
+
+function setupHelp(){
+  const RULES=`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() { return request.auth != null && request.auth.token.email == "${OWNER_EMAIL}" && request.auth.token.email_verified == true; }
+    function mine(nid) { return request.auth != null && request.auth.uid == nid; }
+    match /nurseries/{uid} {
+      allow read: if true;
+      allow create: if mine(uid) && request.resource.data.approved == false;
+      allow update: if admin() || (mine(uid) && request.resource.data.approved == resource.data.approved);
+      allow delete: if admin();
+    }
+    match /products/{id} {
+      allow read: if true;
+      allow create: if mine(request.resource.data.nid);
+      allow update, delete: if admin() || mine(resource.data.nid);
+    }
+    match /orders/{id} {
+      allow create: if request.resource.data.status == "नया";
+      allow read: if admin() || mine(resource.data.nid);
+      allow update: if (admin() || mine(resource.data.nid))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"]);
+    }
+  }
+}`;
+  const box=el("div","panel");
+  box.appendChild(el("h2",null,"सेटअप (सिर्फ एक बार)"));
+  ["1. console.firebase.google.com पर "+OWNER_EMAIL+" से लॉगिन करके नया प्रोजेक्ट बनाएँ।",
+   "2. Authentication खोलकर Email/Password चालू करें।",
+   "3. Firestore Database बनाएँ।",
+   "4. Project settings में Web app जोड़ें। जो config कोड मिले उसे नीचे वाले बॉक्स में चिपकाकर 'तैयार फ़ाइल डाउनलोड करें' दबाएँ।",
+   "5. नीचे 'नियम कॉपी करें' दबाएँ और Firestore के Rules टैब में चिपकाकर Publish करें।",
+   "6. डाउनलोड हुई तैयार फ़ाइल को app.netlify.com/drop पर डालें। मिले डोमेन को Authentication, Settings, Authorized domains में जोड़ें।",
+   "7. अपने लिंक पर #login से "+OWNER_EMAIL+" का खाता बनाएँ और ईमेल वेरिफ़ाई करें। इसके बाद मालिक पैनल चालू हो जाएगा."
+  ].forEach(t=>box.appendChild(el("p",null,t)));
+  const ta=el("textarea");
+  ta.placeholder='Firebase का config यहाँ चिपकाएँ, जैसे:\nconst firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n};';
+  ta.style.cssText="width:100%;min-height:130px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:13px monospace";
+  function build(){
+    const c={};let m;const re=/(\w+)\s*:\s*["']([^"']+)["']/g;
+    while((m=re.exec(ta.value)))c[m[1]]=m[2];
+    if(!c.apiKey||!c.projectId||!c.appId){alert("config अधूरा है। apiKey, projectId और appId वाली लाइनें चिपकाएँ।");return null}
+    if(!c.authDomain)c.authDomain=c.projectId+".firebaseapp.com";
+    return ("<!DOCTYPE html>\n"+document.documentElement.outerHTML)
+      .replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app"></main>')
+      .replace(/const CFG=\{[^}]*\};/,()=>"const CFG="+JSON.stringify(c)+";");
+  }
+  box.append(el("p",null,"Firebase का config कोड यहाँ चिपकाएँ:"),ta,
+    btn("तैयार फ़ाइल डाउनलोड करें",()=>{const h=build();if(!h)return;const a=el("a");a.href=URL.createObjectURL(new Blob([h],{type:"text/html"}));a.download="index.html";document.body.appendChild(a);a.click();a.remove()}),
+    btn("पूरा कोड कॉपी करें",()=>{const h=build();if(!h)return;if(navigator.clipboard)navigator.clipboard.writeText(h).then(()=>alert("कॉपी हो गया"),()=>prompt("कॉपी करें:",h));else prompt("कॉपी करें:",h)},"alt"));
+  const pre=el("pre",null,RULES);pre.style.cssText="overflow-x:auto;font-size:12px;background:var(--bg);padding:10px;border-radius:8px";
+  box.append(btn("नियम कॉपी करें",()=>{if(navigator.clipboard)navigator.clipboard.writeText(RULES).then(()=>alert("कॉपी हो गया"),()=>prompt("कॉपी करें:",RULES));else prompt("कॉपी करें:",RULES)}),pre);
+  app.appendChild(box);
+}
+
+function start(){
+  firebase.initializeApp(CFG);
+  const auth=firebase.auth(), db=firebase.firestore(), TS=firebase.firestore.FieldValue.serverTimestamp;
+  let cur=null,user=null,me=null,N={},P=[],O=[],unMe=null,unO=null;
+  const isAdmin=()=>!!user&&user.email===OWNER_EMAIL&&user.emailVerified;
+  const err=e=>alert(e.message||e);
+
+  db.collection("nurseries").onSnapshot(s=>{N={};s.forEach(d=>N[d.id]=d.data());cur&&cur()},err);
+  db.collection("products").onSnapshot(s=>{P=s.docs.map(d=>({id:d.id,...d.data()}));cur&&cur()},err);
+
+  auth.onAuthStateChanged(u=>{
+    user=u;unMe&&unMe();unO&&unO();me=null;O=[];
+    if(u){
+      unMe=db.doc("nurseries/"+u.uid).onSnapshot(d=>{me=d.exists?d.data():null;cur&&cur()},()=>{});
+      const q=isAdmin()?db.collection("orders"):db.collection("orders").where("nid","==",u.uid);
+      unO=q.onSnapshot(s=>{O=s.docs.map(d=>({id:d.id,...d.data()}));O.sort((a,b)=>((b.ts&&b.ts.seconds)||0)-((a.ts&&a.ts.seconds)||0));cur&&cur()},()=>{});
+    }
+    route();
+  });
+  window.addEventListener("hashchange",route);
+
+  function nav(){
+    navEl.textContent="";const h=location.hash||"#";
+    const add=(t,href)=>{const a=el("a",h===href?"on":"",t);a.href=href;navEl.appendChild(a)};
+    add("दुकान","#");
+    add(user?"मेरा नर्सरी डैशबोर्ड":"नर्सरी वाले: लॉगिन",user?"#dash":"#login");
+    if(isAdmin())add("मालिक पैनल","#admin");
+  }
+  function route(){
+    const h=location.hash||"#";app.textContent="";cur=null;
+    if(h==="#login"||((h==="#dash"||h==="#admin")&&!user))viewLogin();
+    else if(h==="#dash")viewDash();
+    else if(h==="#admin"&&isAdmin())viewAdmin();
+    else viewShop();
+    nav();
+  }
+
+  /* ---------- दुकान ---------- */
+  function waUrl(n,p,o){
+    const t=`नमस्ते ${n.name},\nमुझे यह प्रोडक्ट चाहिए:\n• प्रोडक्ट: ${p.name}\n• मात्रा: ${o.qty}\n• कुल कीमत: ${rs(o.total)}\n• ऑर्डर नंबर: ${o.oid}\n\nयह ऑर्डर ${OWNER} के लिंक से आया है (रेफरल कमीशन ${COM}%).\nकृपया उपलब्धता और डिलीवरी की जानकारी दें।\nमेरा नाम / पता: `;
+    return "https://wa.me/"+ph(n.wa)+"?text="+encodeURIComponent(t);
+  }
+  function card(p){
+    const n=N[p.nid],c=el("div","card"),pic=el("div","pic","🌿");
+    if(p.img&&/^https:\/\//.test(p.img)){const im=new Image();im.alt=p.name;im.loading="lazy";im.onload=()=>{pic.textContent="";pic.appendChild(im)};im.src=p.img}
+    const b=el("div","body");
+    b.append(el("div","nur","नर्सरी: "+n.name),el("h3","name",p.name),el("div","price",rs(p.price)));
+    const r=el("div","row"),sel=el("select");sel.setAttribute("aria-label","मात्रा");
+    for(let i=1;i<=10;i++){const o=el("option",null,i);o.value=i;sel.appendChild(o)}
+    const a=el("a","wa","💬 WhatsApp पर ऑर्डर");a.href="#";a.target="_blank";a.rel="noopener noreferrer";
+    a.addEventListener("click",()=>{
+      const qty=+sel.value,total=p.price*qty,o={qty,total,com:Math.round(total*COM)/100,oid:"AD"+Date.now().toString(36).toUpperCase()};
+      a.href=waUrl(n,p,o);
+      db.collection("orders").add({pid:p.id,nid:p.nid,pname:p.name,nname:n.name,qty:o.qty,total:o.total,com:o.com,oid:o.oid,status:"नया",ts:TS()}).catch(()=>{});
+    });
+    r.append(sel,a);b.appendChild(r);c.append(pic,b);return c;
+  }
+  function viewShop(){
+    const q=inp("search","पौधा खोजें…");q.className="q";
+    const chips=el("div","chips"),grid=el("div","grid"),empty=el("p","empty","अभी कोई प्रोडक्ट नहीं है। नर्सरी वाले जुड़ते ही यहाँ दिखेंगे।");
+    app.append(q,chips,grid,empty);let f="सभी",s="";
+    q.oninput=()=>{s=q.value.trim().toLowerCase();cur()};
+    cur=()=>{
+      const list=P.filter(p=>N[p.nid]&&N[p.nid].approved);
+      const names=["सभी",...new Set(list.map(p=>N[p.nid].name))];if(!names.includes(f))f="सभी";
+      chips.textContent="";
+      names.forEach(n=>{const b=el("button","chip",n);b.type="button";b.setAttribute("aria-pressed",n===f);b.onclick=()=>{f=n;cur()};chips.appendChild(b)});
+      grid.textContent="";
+      const vis=list.filter(p=>(f==="सभी"||N[p.nid].name===f)&&(p.name+" "+N[p.nid].name).toLowerCase().includes(s));
+      empty.hidden=vis.length>0;vis.forEach(p=>grid.appendChild(card(p)));
+    };cur();
+  }
+
+  /* ---------- लॉगिन / नया खाता ---------- */
+  function viewLogin(){
+    if(user){location.hash="#dash";return}
+    const box=el("div","panel");box.appendChild(el("h2",null,"नर्सरी वाले: लॉगिन या नया खाता"));
+    const em=inp("email","ईमेल"),pw=inp("password","पासवर्ड (कम से कम 6 अक्षर)"),nm=inp("text","नर्सरी का नाम (सिर्फ नया खाता बनाते समय)"),w=inp("tel","WhatsApp नंबर (सिर्फ नया खाता बनाते समय)");
+    const fg=el("div","fg");fg.append(em,pw,nm,w);
+    box.append(fg,
+      btn("लॉगिन",()=>auth.signInWithEmailAndPassword(em.value.trim(),pw.value).catch(err)),
+      btn("नया खाता बनाएँ",()=>{
+        const p=ph(w.value);if(!nm.value.trim()||p.length<11||p.length>13){alert("नर्सरी का नाम और सही WhatsApp नंबर डालें।");return}
+        auth.createUserWithEmailAndPassword(em.value.trim(),pw.value)
+          .then(c=>{c.user.sendEmailVerification().catch(()=>{});return db.doc("nurseries/"+c.user.uid).set({name:nm.value.trim(),wa:p,approved:false,ts:TS()})}).catch(err);
+      },"alt"),
+      el("p","note","नया खाता बनने के बाद " + OWNER + " की मंज़ूरी मिलते ही आपके प्रोडक्ट दुकान में दिखने लगेंगे."));
+    app.appendChild(box);
+  }
+
+  /* ---------- ऑर्डर टेबल (नर्सरी और मालिक दोनों के लिए) ---------- */
+  function setSt(id,s){db.doc("orders/"+id).update({status:s}).catch(err)}
+  function ordersView(list,showNur){
+    const w=el("div");const sold=list.filter(o=>o.status==="बिक गया");
+    const tot=sold.reduce((a,o)=>a+o.total,0),com=sold.reduce((a,o)=>a+o.com,0);
+    w.appendChild(el("p","sum",`बिके हुए ऑर्डर: ${sold.length} · कुल बिक्री ${rs(tot)} · ${OWNER} का कमीशन ${rs(com)}`));
+    const head=["ऑर्डर नं.",...(showNur?["नर्सरी"]:[]),"प्रोडक्ट","कुल","कमीशन","स्थिति",""];
+    w.appendChild(tbl(head,list.map(o=>{
+      const act=el("div");act.append(btn("बिक गया",()=>setSt(o.id,"बिक गया")),btn("रद्द",()=>setSt(o.id,"रद्द"),"alt"));
+      return [o.oid,...(showNur?[o.nname]:[]),o.pname+" × "+o.qty,rs(o.total),rs(o.com),o.status,act];
+    })));
+    w.appendChild(el("p","note","'नया' का मतलब ग्राहक ने WhatsApp बटन दबाया है, खरीदारी पक्की नहीं। नर्सरी वाला 'बिक गया' दबाए तभी कमीशन गिना जाता है।"));
+    return w;
+  }
+
+  /* ---------- नर्सरी डैशबोर्ड ---------- */
+  function viewDash(){
+    if(user.email===OWNER_EMAIL&&!user.emailVerified){
+      const vb=el("div","panel");
+      vb.append(el("p",null,"मालिक पैनल चालू करने के लिए ईमेल वेरिफ़ाई करें। "+user.email+" के इनबॉक्स (या स्पैम) में आए लिंक पर क्लिक करें।"),
+        btn("लिंक दोबारा भेजें",()=>user.sendEmailVerification().then(()=>alert("लिंक भेज दिया")).catch(err)),
+        btn("मैंने वेरिफ़ाई कर लिया",()=>user.reload().then(()=>user.getIdToken(true)).then(()=>location.reload()).catch(err),"alt"));
+      app.appendChild(vb);
+    }
+    const st=el("div","panel"),prof=el("div","panel"),pf=el("div","panel"),pl=el("div","panel"),ol=el("div","panel");
+    // प्रोफ़ाइल बनाना (अगर अधूरा हो)
+    prof.appendChild(el("h2",null,"नर्सरी की जानकारी भरें"));
+    const pn=inp("text","नर्सरी का नाम"),pw=inp("tel","WhatsApp नंबर");const g0=el("div","fg");g0.append(pn,pw);
+    prof.append(g0,btn("सेव करें",()=>{const p=ph(pw.value);if(!pn.value.trim()||p.length<11||p.length>13){alert("नाम और सही नंबर डालें।");return}
+      db.doc("nurseries/"+user.uid).set({name:pn.value.trim(),wa:p,approved:false,ts:TS()}).catch(err)}));
+    // प्रोडक्ट जोड़ना
+    pf.appendChild(el("h2",null,"नया प्रोडक्ट जोड़ें"));
+    const a=inp("text","प्रोडक्ट का नाम"),b=inp("number","कीमत (₹)"),c=inp("url","फ़ोटो का लिंक https://… (वैकल्पिक)");
+    const g1=el("div","fg");g1.append(a,b,c);
+    pf.append(g1,btn("प्रोडक्ट जोड़ें",()=>{
+      if(!a.value.trim()||!(+b.value>0)){alert("नाम और सही कीमत डालें।");return}
+      db.collection("products").add({nid:user.uid,name:a.value.trim(),price:+b.value,img:c.value.trim()}).then(()=>{a.value=b.value=c.value=""}).catch(err);
+    }));
+    app.append(st,prof,pf,pl,ol);
+    const bar=el("p","note");bar.append("आपकी ID: "+user.uid+"  ",btn("लॉग आउट",()=>{auth.signOut();location.hash="#"},"alt"));
+    app.appendChild(bar);
+    cur=()=>{
+      prof.hidden=!!me;pf.hidden=pl.hidden=ol.hidden=!me;
+      st.textContent="";
+      if(me){st.appendChild(el("h2",null,me.name+" (+"+me.wa+")"));
+        st.appendChild(el("p",null,me.approved?"✅ आपका खाता मंज़ूर है। आपके प्रोडक्ट दुकान में दिख रहे हैं।":"⏳ "+OWNER+" की मंज़ूरी बाकी है। तब तक आपके प्रोडक्ट दुकान में नहीं दिखेंगे।"))}
+      else st.appendChild(el("p",null,"पहले नीचे नर्सरी की जानकारी भरें।"));
+      pl.textContent="";pl.appendChild(el("h2",null,"मेरे प्रोडक्ट"));
+      pl.appendChild(tbl(["नाम","कीमत",""],P.filter(p=>p.nid===user.uid).map(p=>[p.name,rs(p.price),btn("हटाएँ",()=>{if(confirm("हटाएँ?"))db.doc("products/"+p.id).delete().catch(err)},"del")])));
+      ol.textContent="";ol.appendChild(el("h2",null,"मेरे ऑर्डर"));ol.appendChild(ordersView(O,false));
+    };cur();
+  }
+
+  /* ---------- मालिक पैनल ---------- */
+  function viewAdmin(){
+    const np=el("div","panel"),op=el("div","panel");app.append(np,op);
+    const bar=el("p","note");bar.appendChild(btn("लॉग आउट",()=>{auth.signOut();location.hash="#"},"alt"));app.appendChild(bar);
+    cur=()=>{
+      np.textContent="";np.appendChild(el("h2",null,"नर्सरी वाले"));
+      np.appendChild(tbl(["नर्सरी","WhatsApp","प्रोडक्ट","स्थिति",""],Object.keys(N).map(id=>{
+        const n=N[id],act=el("div");
+        act.append(btn(n.approved?"बंद करें":"मंज़ूर करें",()=>db.doc("nurseries/"+id).update({approved:!n.approved}).catch(err),n.approved?"alt":""),
+          btn("हटाएँ",()=>{if(confirm(n.name+" हटाएँ?"))db.doc("nurseries/"+id).delete().catch(err)},"del"));
+        return [n.name,"+"+n.wa,String(P.filter(p=>p.nid===id).length),n.approved?"मंज़ूर":"इंतज़ार",act];
+      })));
+      op.textContent="";op.appendChild(el("h2",null,"सभी ऑर्डर और आपका कमीशन"));op.appendChild(ordersView(O,true));
+    };cur();
+  }
+}
+</script>
+
+
+</body></html>
